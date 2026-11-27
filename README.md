@@ -200,6 +200,7 @@ See [the workflow](.github/workflows/verify.yml) and [testing guide](docs/testin
 - `compose.yaml`, `compose.server.yaml`, and Dockerfiles: optional container setup.
 
 Install dependencies and generate build artifacts after cloning; they are excluded from Git along with credentials, local deployments, uploads, databases, test reports, and internal planning files. Keep both npm lockfiles and `backend/requirements.lock` for reproducible installs. Back up local data separately before resetting or deleting it.
+<<<<<<< HEAD
 
 ## Artwork and fonts
 
@@ -216,3 +217,5 @@ to the course's Code submission space. It contains the public repository link.
 Commit and push the finalized source, tests, documentation and lockfiles first,
 then verify the link in a signed-out browser. The technical report and recorded
 presentation are separate deliverables; this file submits only the code link.
+=======
+>>>>>>> 1cef8e18829f09ed169dd6f97dfbbbc41f77e619
