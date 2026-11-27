@@ -4,6 +4,10 @@ pragma solidity ^0.8.28;
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {ISportChain} from "./interfaces/ISportChain.sol";
 
+/// @title SportChain athletic-footwear provenance registry
+/// @notice Tracks receipt-confirmed custody, evidence fingerprints and certifier statements.
+/// @dev AccessControl supplies administrator-managed RBAC. No funds or external calls
+/// are involved; hashes attest to recorded bytes, not physical product authenticity.
 contract SportChain is ISportChain, AccessControl {
     bytes32 public constant MANUFACTURER_ROLE = keccak256("MANUFACTURER_ROLE");
 
@@ -42,6 +46,8 @@ contract SportChain is ISportChain, AccessControl {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
     }
 
+    /// @notice Registers an immutable batch owned by the calling manufacturer.
+    /// @dev A zero document hash means no batch document was supplied.
     function registerBatch(bytes32 batchId, uint32 modelId, bytes32 batchDocHash)
         external
         onlyRole(MANUFACTURER_ROLE)
@@ -60,6 +66,7 @@ contract SportChain is ISportChain, AccessControl {
         emit BatchRegistered(batchId, modelId, msg.sender, batchDocHash);
     }
 
+    /// @notice Registers a unique pair in a batch owned by the calling manufacturer.
     function registerProduct(bytes32 productId, bytes32 batchId) external onlyRole(MANUFACTURER_ROLE) {
         if (productId == bytes32(0)) revert ZeroValue();
         if (_products[productId].status != Status.None) revert ProductAlreadyExists(productId);
@@ -82,6 +89,8 @@ contract SportChain is ISportChain, AccessControl {
         emit ProductRegistered(productId, batchId, msg.sender);
     }
 
+    /// @notice Proposes a transfer to an authorized participant at the next stage.
+    /// @dev Custody stays with the sender until receipt; InTransit prevents overlapping sends.
     function initiateTransfer(bytes32 productId, address to)
         external
         productMustExist(productId)
@@ -108,6 +117,8 @@ contract SportChain is ISportChain, AccessControl {
         emit TransferInitiated(productId, msg.sender, to);
     }
 
+    /// @notice Restores the origin stage of a pending shipment.
+    /// @dev Sender custody is sufficient even after role revocation, so shipments remain recoverable.
     function cancelTransfer(bytes32 productId) external productMustExist(productId) onlyCustodian(productId) {
         Product storage p = _products[productId];
         if (p.status != Status.InTransit) revert InvalidStatus(productId, p.status);
@@ -121,6 +132,8 @@ contract SportChain is ISportChain, AccessControl {
         emit TransferCancelled(productId, msg.sender, to);
     }
 
+    /// @notice Lets only the named recipient accept custody.
+    /// @dev Rechecks the recipient role because permissions may change during shipping.
     function confirmReceipt(bytes32 productId) external productMustExist(productId) {
         Product storage p = _products[productId];
         if (p.status != Status.InTransit) revert InvalidStatus(productId, p.status);
@@ -145,6 +158,8 @@ contract SportChain is ISportChain, AccessControl {
         emit ReceiptConfirmed(productId, from, msg.sender, newStatus);
     }
 
+    /// @notice Records the retailer attestation of sale and customer handover.
+    /// @dev Sold is terminal for custody; customer identity is deliberately omitted.
     function markSold(bytes32 productId)
         external
         onlyRole(RETAILER_ROLE)
@@ -160,6 +175,8 @@ contract SportChain is ISportChain, AccessControl {
         emit ProductSold(productId, msg.sender);
     }
 
+    /// @notice Appends a nonzero evidence fingerprint from an active custodian or certifier.
+    /// @dev Deduplication is per product. Private file bytes are never stored on-chain.
     function anchorDocument(bytes32 productId, bytes32 docHash, DocType docType)
         external
         productMustExist(productId)
@@ -185,6 +202,8 @@ contract SportChain is ISportChain, AccessControl {
         emit DocumentAnchored(productId, docHash, docType, msg.sender);
     }
 
+    /// @notice Appends a certifier assessment of a canonical off-chain claim manifest.
+    /// @dev Repeated and conflicting assessments remain attributable history, not overwrites.
     function recordClaimVerification(bytes32 productId, bytes32 claimHash, bool passed)
         external
         onlyRole(CERTIFIER_ROLE)
@@ -204,6 +223,7 @@ contract SportChain is ISportChain, AccessControl {
         emit ClaimVerified(productId, claimHash, passed, msg.sender);
     }
 
+    /// @dev In-transit evidence permissions follow the sender stage, not the pending recipient.
     function _custodyRole(bytes32 productId) private view returns (bytes32) {
         Status stage = _products[productId].status;
         if (stage == Status.InTransit) stage = _statusBeforeTransit[productId];

@@ -1,0 +1,392 @@
+/* Shared card content rules: card width and content determine the layout. */
+.workspace .panel {
+  container-type: inline-size;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+}
+.workspace .panel > .panel-heading {
+  min-width: 0;
+  height: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.workspace .panel-heading > [data-slot="card-title"] {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.workspace .panel-heading h2 {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.workspace .panel > .panel-content {
+  min-width: 0;
+  height: auto;
+  max-height: none;
+}
+.workspace .panel :where(p, h3, strong, small, dt, dd) {
+  overflow-wrap: anywhere;
+}
+.workspace .panel :where(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.workspace .panel .button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+.workspace .panel .hover-button-label {
+  min-width: 0;
+  white-space: normal;
+}
+.workspace .panel .inventory-list,
+.workspace .panel .transfer-list {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.workspace .panel button.inventory-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 14px;
+  height: auto;
+  min-height: 88px;
+  white-space: normal;
+  padding: 14px;
+  text-align: left;
+}
+.workspace .panel .inventory-item > .shoe-image {
+  grid-row: 1 / 3;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+}
+.workspace .panel .inventory-item > span {
+  min-width: 0;
+}
+.workspace .panel .inventory-item strong {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.workspace .panel .inventory-item small {
+  font-size: 11px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+.workspace .panel .inventory-status {
+  grid-column: 2;
+  margin: 0;
+  text-align: left;
+}
+.workspace .panel.selected-passport.has-selection {
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}
+.workspace .selected-passport .selected-product {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1fr);
+  min-height: 0;
+  height: auto;
+  gap: 20px;
+  align-items: start;
+}
+.workspace .selected-passport .selected-product-image {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+.workspace .selected-passport .selected-product > div:last-child {
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+}
+.workspace .selected-passport .selected-product h2 {
+  font-size: 17px;
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+.workspace .panel :where(.pair-facts, .review-lines, .batch-details dl) {
+  min-width: 0;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px 16px;
+  align-items: start;
+}
+.workspace .panel :where(dt, dd) {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.6;
+}
+.workspace .panel .detail-tabs {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.workspace .panel .passport-provenance {
+  margin: 0 0 20px;
+}
+.workspace .panel .passport-provenance > div:first-child {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workspace .panel .document-row {
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 0;
+}
+.workspace .panel .document-row > div {
+  flex: 1 1 140px;
+}
+.workspace .panel .document-row .hash {
+  max-width: 100%;
+}
+.workspace .panel .hash {
+  min-width: 0;
+}
+.workspace .panel .hash code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.workspace .panel .table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+}
+.workspace .panel table {
+  width: 100%;
+  min-width: 620px;
+}
+.workspace .panel :where(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.workspace .panel .table-record {
+  min-width: 100px;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+}
+.workspace .panel .table-record > img {
+  flex: 0 0 48px;
+  width: 48px;
+}
+.workspace .panel .table-record > strong {
+  min-width: 0;
+  line-height: 1.5;
+}
+.workspace .panel .certifier-pair {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 14px;
+}
+.workspace .panel .certifier-pair > .shoe-image {
+  float: none;
+  grid-row: 1 / 4;
+  width: 72px;
+  height: 72px;
+  margin: 0;
+}
+.workspace .panel .certifier-pair > :where(strong, small, .status) {
+  grid-column: 2;
+  margin: 0;
+  justify-self: start;
+}
+.workspace .panel .certifier-pair > .pair-facts {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  padding-top: 12px;
+}
+.workspace .panel .sale-product {
+  align-items: start;
+}
+.workspace .panel .sale-product > .shoe-image {
+  height: 72px;
+  object-fit: cover;
+}
+.workspace .panel .sale-product > div {
+  flex: 1;
+  min-width: 0;
+}
+@container (max-width: 480px) {
+  .workspace .selected-passport .selected-product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace .selected-passport .selected-product-image {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+  .workspace .panel .batch-details {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .workspace .panel .batch-details > dl {
+    flex-basis: 100%;
+  }
+  .workspace .panel .transfer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace .panel .transfer-steps {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .workspace .panel .transfer-steps > i {
+    display: none;
+  }
+  .workspace .panel .outgoing-item > .button {
+    flex-basis: 100%;
+  }
+}
+
+/* Independent columns do not stretch short cards to match inventory length. */
+.workspace .distributor-grid,
+.workspace .retailer-grid {
+  align-items: start;
+}
+.workspace .distributor-grid > div:first-child,
+.workspace .retailer-grid > div:first-child {
+  display: flex;
+  flex-direction: column;
+  grid-template-rows: none;
+}
+.workspace .panel .outgoing-inline > div {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.workspace .panel .outgoing-inline > div > span {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace .panel .full-hash {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace .panel .full-hash code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.workspace .panel .timeline li > div {
+  min-width: 0;
+  flex: 1;
+}
+.workspace .panel .passport-facts dd {
+  flex-wrap: wrap;
+}
+@container (max-width: 480px) {
+  .workspace .panel .custody-flow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px 0 0;
+  }
+  .workspace .panel .custody-stage-wrap {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    flex: none;
+  }
+  .workspace .panel .custody-stage-wrap > svg {
+    display: none;
+  }
+  .workspace .panel .custody-stage {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: start;
+    text-align: left;
+    width: 100%;
+    min-height: 0;
+    padding: 12px;
+  }
+  .workspace .panel .custody-stage > svg {
+    grid-row: 1 / 3;
+  }
+  .workspace .panel .custody-stage strong,
+  .workspace .panel .custody-stage small {
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    line-height: 1.5;
+    font-size: 12px;
+  }
+}
+
+/* Summary cards must fill their flex/grid track despite size containment. */
+.workspace-lookup .passport-summary {
+  min-width: 0;
+  width: 100%;
+}
+.workspace-lookup .passport-identity {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+.workspace-lookup .passport-identity > span {
+  display: none;
+}
+.workspace-lookup .passport-identity > strong {
+  grid-column: 2;
+  min-width: 0;
+}
+.workspace-lookup .passport-identity strong {
+  display: block;
+  line-height: 1.5;
+}
+@media (max-width: 1000px) {
+  .workspace-lookup .passport-summary {
+    align-self: stretch;
+  }
+}
+
+/* Native file controls need room for both the selector and filename baseline. */
+.workspace input[type="file"][data-slot="input"] {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  padding: 6px;
+  font-size: 12px;
+  line-height: 34px;
+  color: #c8c8c8;
+  cursor: pointer;
+}
+.workspace input[type="file"][data-slot="input"]::file-selector-button {
+  box-sizing: border-box;
+  display: inline-block;
+  vertical-align: top;
+  height: 34px;
+  margin: 0 12px 0 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #262626;
+  color: #f8f8f8;
+  font: inherit;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+.workspace input[type="file"][data-slot="input"]:hover::file-selector-button {
+  background: #363636;
+}
+.workspace input[type="file"][data-slot="input"]:disabled,
+.workspace
+  input[type="file"][data-slot="input"]:disabled::file-selector-button {
+  cursor: not-allowed;
+}

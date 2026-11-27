@@ -46,7 +46,16 @@ export default function App() {
   );
 }
 function Shell() {
-  const { account, config, busy, connect, message, error, refresh } = useApp();
+  const {
+    account,
+    config,
+    busy,
+    operationId,
+    connect,
+    message,
+    error,
+    refresh,
+  } = useApp();
   const { overview } = useRegistry();
   const location = useLocation();
   const [drawer, setDrawer] = useState(false);
@@ -54,6 +63,7 @@ function Shell() {
   const navDialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const restore = useRef(true);
+  const successToastId = useRef("");
   useEffect(() => {
     restore.current = false;
     setDrawer(false);
@@ -74,10 +84,16 @@ function Shell() {
     return () => m.removeEventListener("change", close);
   }, []);
   useEffect(() => {
-    if (message && busy) toast.loading(message, { id: "app-success" });
-    else if (message) toast.success(message, { id: "app-success" });
-    else toast.dismiss("app-success");
-  }, [message, busy]);
+    // A dismissed toast is still exiting for a short time. Reusing its ID on
+    // an immediate wallet retry lets that old removal hide the new success.
+    const id = `app-operation-${operationId}`;
+    if (successToastId.current && successToastId.current !== id)
+      toast.dismiss(successToastId.current);
+    successToastId.current = id;
+    if (message && busy) toast.loading(message, { id });
+    else if (message) toast.success(message, { id });
+    else toast.dismiss(id);
+  }, [message, busy, operationId]);
   useEffect(() => {
     if (error)
       toast.error(error, {
@@ -227,7 +243,8 @@ function Shell() {
         <footer className="page-footer">
           <span>
             <i className="network-dot" />
-            Local blockchain · {config?.chainId || "Offline"}
+            Local blockchain · {config?.chainId || "Offline"} · Simulated course
+            prototype
           </span>
           <span>SportChain · Footwear Provenance</span>
         </footer>

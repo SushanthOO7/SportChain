@@ -300,7 +300,8 @@ export function Manufacturer() {
                         key={b.batchId}
                       >
                         <td>
-                          <Button
+                          <button
+                            type="button"
                             className="table-record"
                             onClick={() => {
                               setSelectedBatch(b.batchId);
@@ -309,7 +310,7 @@ export function Manufacturer() {
                           >
                             <ShoeImage />
                             <strong>{b.code || short(b.batchId)}</strong>
-                          </Button>
+                          </button>
                         </td>
                         <td>
                           {app.models.find((m) => m.id === b.modelId)?.name ||
@@ -426,7 +427,7 @@ export function Manufacturer() {
                 <img
                   className="shoe-image manufacturer-batch-shoe"
                   src="/images/manufacturer-batch-shoe.avif"
-                  alt="White Nike S.T. Dynamite shoe with black swoosh and outsole"
+                  alt="AI-generated illustrative footwear; not an authenticated product"
                 />
               </div>
               {batch ? (

@@ -62,7 +62,6 @@ export function Logo() {
   );
 }
 export function ShoeImage({
-  passport = false,
   className = "",
   decorative = false,
 }: {
@@ -72,10 +71,10 @@ export function ShoeImage({
 }) {
   return (
     <img
-      className={`shoe-image ${className}`}
-      src={`/images/${passport ? "passport-shoe" : "reference-shoe"}.webp`}
-      width="1689"
-      height="931"
+      className={`shoe-image batch-product-image ${className}`}
+      src="/images/manufacturer-batch-shoe.avif"
+      width="1728"
+      height="2160"
       alt={decorative ? "" : "Illustrative footwear visualization"}
       aria-hidden={decorative || undefined}
     />

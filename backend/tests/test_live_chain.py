@@ -22,7 +22,7 @@ def live(tmp_path):
     chain = Chain()
     assert chain.config["chainId"] == 31337, "Never run local integration tests on another chain"
     snapshot = chain.web3.provider.make_request("evm_snapshot", [])["result"]
-    database_url = os.getenv("SPORTCHAIN_TEST_DATABASE_URL", f"sqlite:///{tmp_path / 'live.db'}")
+    database_url = os.getenv("SPORTCHAIN_TEST_DATABASE_URL") or f"sqlite:///{tmp_path / 'live.db'}"
     if os.getenv("SPORTCHAIN_TEST_DATABASE_URL"):
         from sqlalchemy import create_engine
         from app.models import Base
@@ -38,9 +38,11 @@ def live(tmp_path):
     chain.web3.eth.wait_for_transaction_receipt(chain.contract.functions.registerProduct(pid, batch).transact({"from": manufacturer}))
     chain.test_product_id = pid
     app = create_app(database_url=database_url, storage=tmp_path / "files", chain=chain)
-    with TestClient(app) as client:
-        yield client, chain
-    chain.web3.provider.make_request("evm_revert", [snapshot])
+    try:
+        with TestClient(app) as client:
+            yield client, chain
+    finally:
+        chain.web3.provider.make_request("evm_revert", [snapshot])
 
 
 def authenticate(client, index):
@@ -144,7 +146,9 @@ def test_new_deployment_invalidates_sessions_uploads_and_index(live, tmp_path):
     headers = authenticate(client, 1)
     pid = chain.test_product_id
     uploaded = client.post(f"/api/products/{pid}/documents", headers=headers, files={"file": ("old.txt", b"old deployment evidence")}, data={"docType": "0"}).json()
-    assert client.get("/api/products").json()["total"] == 1
+    # An existing local registry may contain user records; isolate expectations to our pair.
+    assert client.get(f"/api/products/{pid}").status_code == 200
+    assert client.get("/api/products").json()["total"] >= 1
     artifact = json.loads((ROOT / "artifacts/contracts/SportChain.sol/SportChain.json").read_text())
     factory = chain.web3.eth.contract(abi=artifact["abi"], bytecode=artifact["bytecode"])
     receipt = chain.web3.eth.wait_for_transaction_receipt(factory.constructor(config["accounts"]["admin"]).transact({"from": config["accounts"]["admin"]}))

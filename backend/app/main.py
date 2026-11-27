@@ -14,7 +14,8 @@ from eth_account import Account
 from eth_account.messages import encode_defunct
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
+from urllib.parse import quote
 from pydantic import BaseModel, Field
 from typing import Literal
 from sqlalchemy import create_engine, delete, select, update
@@ -24,6 +25,7 @@ from web3 import Web3
 from .chain import Chain, ROOT
 from .models import Base, CatalogModel, Challenge, Document, Event, Manifest, Meta, SessionToken, Organization, RecordLabel
 from .middleware import RequestLimits
+from .storage import EvidenceStore, EvidenceIntegrityError, EvidenceKeyError
 
 logger = logging.getLogger("sportchain")
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -57,10 +59,12 @@ def document_json(d):
     return {"id": d.id, "productId": d.product_id, "hash": d.doc_hash, "docType": d.doc_type, "filename": d.filename, "size": d.size, "status": d.status, "createdAt": d.created}
 
 
-def create_app(database_url=None, storage=None, chain=None):
+def create_app(database_url=None, storage=None, chain=None, encryption_key_file=None):
     database_url = database_url or os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'backend/data/sportchain.db'}")
+    key_file = encryption_key_file or (os.getenv("STORAGE_KEY_FILE") if storage is None else None)
     storage = Path(storage or os.getenv("STORAGE_DIR", str(ROOT / "backend/data/files"))).resolve()
     storage.mkdir(parents=True, exist_ok=True)
+    evidence_store = EvidenceStore(storage, key_file=key_file)
     (ROOT / "backend/data").mkdir(exist_ok=True)
     engine = create_engine(database_url, connect_args={"check_same_thread": False} if database_url.startswith("sqlite") else {}, pool_pre_ping=True)
     sessions = sessionmaker(engine, expire_on_commit=False)
@@ -82,6 +86,11 @@ def create_app(database_url=None, storage=None, chain=None):
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 
     app.add_middleware(RequestLimits, limit=MAX_UPLOAD + 65536)
+
+    @app.exception_handler(EvidenceKeyError)
+    async def evidence_key_unavailable(request, exc):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=503, content={"detail": "Private evidence encryption key unavailable. Restore the configured key from backup."})
 
     @app.exception_handler(Exception)
     async def unavailable(request, exc):
@@ -249,15 +258,17 @@ def create_app(database_url=None, storage=None, chain=None):
         rows = [chain.product(pid) for pid in ids]
         if account:
             rows = [p for p in rows if account.lower() in (p["currentCustodian"].lower(), p["pendingCustodian"].lower())]
-        labels = {r.record_id: r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
-        rows = [{**p, "serial": labels.get(p["productId"]), "batchCode": labels.get(p["batchId"])} for p in rows]
+        # Pair and batch identifiers occupy independent contract namespaces.
+        labels = {(r.kind, r.record_id): r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
+        rows = [{**p, "serial": labels.get(("pair", p["productId"])), "batchCode": labels.get(("batch", p["batchId"]))} for p in rows]
         return {"items": rows[offset:offset + limit], "total": len(rows), "offset": offset, "limit": limit}
 
     @app.get("/api/batches")
     def batches(db: Session = Depends(database)):
         chain.sync(db)
-        labels = {r.record_id: r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
-        return [{**json.loads(e.payload), "createdAt": e.timestamp, "code": labels.get(json.loads(e.payload)["batchId"])} for e in db.scalars(select(Event).where(Event.name == "BatchRegistered").order_by(Event.block))]
+        # Pair and batch identifiers occupy independent contract namespaces.
+        labels = {(r.kind, r.record_id): r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
+        return [{**json.loads(e.payload), "createdAt": e.timestamp, "code": labels.get(("batch", json.loads(e.payload)["batchId"]))} for e in db.scalars(select(Event).where(Event.name == "BatchRegistered").order_by(Event.block))]
 
     @app.get("/api/products/{code}")
     def product(code: str, db: Session = Depends(database)):
@@ -270,8 +281,9 @@ def create_app(database_url=None, storage=None, chain=None):
             manifest = db.get(Manifest, f"{chain.identity}:{claim['hash']}")
             parsed = json.loads(manifest.manifest) if manifest else None
             claim["manifest"] = parsed if manifest and manifest.product_id.lower() == pid.lower() and str(parsed.get("productId", "")).lower() == pid.lower() else None
-        labels = {r.record_id: r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
-        return {**p, "serial": labels.get(pid), "batchCode": labels.get(p.get("batchId", "")), "timeline": history, "documents": chain.anchored(pid), "claims": claims}
+        # Pair and batch identifiers occupy independent contract namespaces.
+        labels = {(r.kind, r.record_id): r.code for r in db.scalars(select(RecordLabel).where(RecordLabel.deployment == chain.identity))}
+        return {**p, "serial": labels.get(("pair", pid)), "batchCode": labels.get(("batch", p.get("batchId", ""))), "timeline": history, "documents": chain.anchored(pid), "claims": claims}
 
     @app.get("/api/products/{code}/uploads")
     def uploads(code: str, address: str = Depends(current_user), db: Session = Depends(database)):
@@ -285,18 +297,15 @@ def create_app(database_url=None, storage=None, chain=None):
         require_attach(pid, address)
         doc_id = secrets.token_hex(24)
         target = storage / doc_id
-        size = 0
-        digest = hashlib.sha256()
         try:
-            with target.open("xb") as destination:
-                while chunk := file.file.read(65536):
-                    size += len(chunk)
-                    if size > MAX_UPLOAD:
-                        raise HTTPException(413, "File exceeds the 10 MiB upload limit.")
-                    digest.update(chunk)
-                    destination.write(chunk)
+            contents = file.file.read(MAX_UPLOAD + 1)
+            size = len(contents)
+            if size > MAX_UPLOAD:
+                raise HTTPException(413, "File exceeds the 10 MiB upload limit.")
             if size == 0:
                 raise HTTPException(422, "Choose a non-empty file.")
+            evidence_store.write(doc_id, contents)
+            digest = hashlib.sha256(contents)
             filename = re.sub(r"[^\w. ()-]", "_", (file.filename or "document").replace("\\", "/").split("/")[-1])[:150] or "document"
             record = Document(id=doc_id, product_id=pid, uploader=address, doc_hash="0x" + digest.hexdigest(), doc_type=docType, filename=filename, size=size, created=int(time.time()), status="pending", deployment=chain.identity)
             db.add(record)
@@ -318,7 +327,13 @@ def create_app(database_url=None, storage=None, chain=None):
             raise HTTPException(403, "Only the original uploader can download this private document.")
         if not (storage / record.id).exists():
             raise HTTPException(410, "The stored file is no longer available.")
-        return FileResponse(storage / record.id, filename=record.filename, media_type="application/octet-stream", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+        try:
+            contents = evidence_store.read(record.id, record.doc_hash)
+        except EvidenceIntegrityError:
+            raise HTTPException(409, "Private document integrity verification failed. Restore the original evidence from backup.")
+        return Response(contents, media_type="application/octet-stream", headers={
+            "Content-Disposition": "attachment; filename*=utf-8''" + quote(record.filename, safe=""),
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
     @app.post("/api/products/{code}/claims", status_code=201)
     def manifest(code: str, body: ClaimBody, address: str = Depends(current_user), db: Session = Depends(database)):

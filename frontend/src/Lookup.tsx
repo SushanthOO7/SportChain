@@ -224,7 +224,7 @@ export function Lookup() {
                   <a
                     href={qr}
                     download={`${serial || "sportchain-pair"}.png`}
-                    className="button button-compact"
+                    className="text-link"
                   >
                     <Download size={13} />
                     Download QR

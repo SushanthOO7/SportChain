@@ -5,6 +5,7 @@ import { AppProvider } from "./context";
 import App from "./App";
 import "./styles.css";
 import "./layout.css";
+import "./card-layout.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,0 +1,134 @@
+{
+  "schema": "sportchain.measurements.v1",
+  "measured_at_utc": "2026-11-27T02:41:10.245886+00:00",
+  "environment": {
+    "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "node": "v24.20.0",
+    "hardhat": "3.21.2",
+    "solidity": "0.8.28",
+    "optimizer": {
+      "enabled": false
+    },
+    "evm_version": "cancun",
+    "build_info_id": "solc-0_8_28-5bebf3d327499176c1962dff1cffc2e67e346751",
+    "bytecode_sha256": "274afa3bc54038533d4db8e2dcff981a69c23198ed3142f8eb1ffe63e6437372",
+    "database": "temporary SQLite"
+  },
+  "method": "FastAPI TestClient end-to-end API duration including SQL and real loopback Hardhat JSON-RPC; excludes browser rendering, external HTTP/TLS and wallet signing. Single client, sequential requests. p95 uses nearest rank.",
+  "workload": {
+    "models": 10,
+    "pairs": 50,
+    "pairs_per_model": 5,
+    "warmup_lookups": 50,
+    "measured_warm_lookups": 50,
+    "chain_blocks": 515,
+    "fixtures": "Original project-authored SIMULATED records; chain, database and files deleted after measurement."
+  },
+  "gas_used": {
+    "anchorDocument": {
+      "count": 50,
+      "min": 122931,
+      "median": 122967.0,
+      "p95": 122967,
+      "max": 122967,
+      "mean": 122963.4
+    },
+    "cancelTransfer": {
+      "count": 50,
+      "min": 38056,
+      "median": 38068.0,
+      "p95": 38068,
+      "max": 38068,
+      "mean": 38067.04
+    },
+    "confirmReceipt": {
+      "count": 100,
+      "min": 44028,
+      "median": 44040.0,
+      "p95": 44050,
+      "max": 44050,
+      "mean": 44044.04
+    },
+    "deployment": {
+      "count": 1,
+      "min": 3241059,
+      "median": 3241059,
+      "p95": 3241059,
+      "max": 3241059,
+      "mean": 3241059
+    },
+    "grantRole": {
+      "count": 4,
+      "min": 52074,
+      "median": 52086.0,
+      "p95": 52086,
+      "max": 52086,
+      "mean": 52083
+    },
+    "initiateTransfer": {
+      "count": 150,
+      "min": 65259,
+      "median": 65271.0,
+      "p95": 65551,
+      "max": 65551,
+      "mean": 65363.37333333334
+    },
+    "markSold": {
+      "count": 50,
+      "min": 39232,
+      "median": 39244.0,
+      "p95": 39244,
+      "max": 39244,
+      "mean": 39243.04
+    },
+    "recordClaimVerification": {
+      "count": 50,
+      "min": 97604,
+      "median": 97616.0,
+      "p95": 97616,
+      "max": 97616,
+      "mean": 97614.08
+    },
+    "registerBatch": {
+      "count": 10,
+      "min": 73450,
+      "median": 73462.0,
+      "p95": 73462,
+      "max": 73462,
+      "mean": 73459.6
+    },
+    "registerProduct": {
+      "count": 50,
+      "min": 141832,
+      "median": 141844.0,
+      "p95": 141844,
+      "max": 141844,
+      "mean": 141841.84
+    }
+  },
+  "lookup_ms": {
+    "cold_index": {
+      "count": 1,
+      "min": 1992.14859,
+      "median": 1992.14859,
+      "p95": 1992.14859,
+      "max": 1992.14859,
+      "mean": 1992.14859
+    },
+    "warm": {
+      "count": 50,
+      "min": 100.63622,
+      "median": 110.8226215,
+      "p95": 132.991587,
+      "max": 139.449707,
+      "mean": 113.92755974
+    }
+  },
+  "acceptance": {
+    "completed_sales": 50,
+    "modified_document_rejected": true,
+    "pending_until_anchored": true,
+    "private_document_round_trip": true
+  }
+}

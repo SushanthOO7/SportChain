@@ -32,7 +32,7 @@ PAIR = "0x" + "ab" * 32
 
 @pytest.fixture
 def client(tmp_path):
-    database_url = os.getenv("SPORTCHAIN_TEST_DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    database_url = os.getenv("SPORTCHAIN_TEST_DATABASE_URL") or f"sqlite:///{tmp_path / 'test.db'}"
     if os.getenv("SPORTCHAIN_TEST_DATABASE_URL"):
         # Opt-in dedicated test database only. Never point this at application data.
         from sqlalchemy import create_engine
@@ -42,6 +42,7 @@ def client(tmp_path):
         test_engine.dispose()
     app = create_app(database_url=database_url, storage=tmp_path / "files", chain=FakeChain())
     with TestClient(app) as c:
+        c.evidence_storage = tmp_path / "files"
         yield c
 
 
@@ -70,6 +71,70 @@ def test_private_upload_requires_session_and_remains_private(client):
     assert client.get(f"/api/documents/{record['id']}").status_code == 401
     assert client.get(f"/api/documents/{record['id']}", headers=headers).content == b"proof"
     assert "storage" not in json.dumps(record)
+
+
+def test_private_evidence_is_encrypted_at_rest_and_tampering_is_rejected(client):
+    headers, _ = login(client)
+    proof = b"private simulated certificate bytes"
+    response = client.post(f"/api/products/{PAIR}/documents", headers=headers,
+        files={"file": ("certificate.txt", proof)}, data={"docType": "4"})
+    assert response.status_code == 201
+    record = response.json()
+    stored = client.evidence_storage / record["id"]
+    encrypted = stored.read_bytes()
+    assert proof not in encrypted
+    assert encrypted != proof
+    assert client.get(f"/api/documents/{record['id']}", headers=headers).content == proof
+    stored.write_bytes(encrypted[:-1] + bytes([encrypted[-1] ^ 1]))
+    result = client.get(f"/api/documents/{record['id']}", headers=headers)
+    assert result.status_code == 409
+    assert "integrity" in result.json()["detail"].lower()
+
+
+def test_legacy_plaintext_evidence_remains_downloadable_and_can_be_migrated(client):
+    headers, _ = login(client)
+    proof = b"existing legacy evidence"
+    record = client.post(f"/api/products/{PAIR}/documents", headers=headers,
+        files={"file": ("legacy.txt", proof)}, data={"docType": "0"}).json()
+    stored = client.evidence_storage / record["id"]
+    stored.write_bytes(proof)
+    assert client.get(f"/api/documents/{record['id']}", headers=headers).content == proof
+    from app.storage import EvidenceStore
+    store = EvidenceStore(client.evidence_storage)
+    assert store.migrate_legacy(record["id"], record["hash"]) is True
+    assert proof not in stored.read_bytes()
+    assert store.migrate_legacy(record["id"], record["hash"]) is False
+    assert client.get(f"/api/documents/{record['id']}", headers=headers).content == proof
+
+
+def test_missing_encryption_key_does_not_replace_it_or_destroy_evidence(client):
+    headers, _ = login(client)
+    proof = b"recoverable private evidence"
+    record = client.post(f"/api/products/{PAIR}/documents", headers=headers,
+        files={"file": ("proof.txt", proof)}, data={"docType": "0"}).json()
+    key_path = client.evidence_storage.parent / ".files.key"
+    key = key_path.read_bytes()
+    key_path.unlink()
+    assert client.get(f"/api/documents/{record['id']}", headers=headers).status_code == 503
+    result = client.post(f"/api/products/{PAIR}/documents", headers=headers,
+        files={"file": ("another.txt", b"new evidence")}, data={"docType": "0"})
+    assert result.status_code == 503
+    assert not key_path.exists()
+    key_path.write_bytes(key)
+    assert client.get(f"/api/documents/{record['id']}", headers=headers).content == proof
+
+
+def test_encrypted_documents_cannot_be_swapped_between_identifiers(client):
+    headers, _ = login(client)
+    ids = []
+    for content in [b"first private file", b"second private file"]:
+        response = client.post(f"/api/products/{PAIR}/documents", headers=headers,
+            files={"file": ("file.txt", content)}, data={"docType": "0"})
+        assert response.status_code == 201
+        ids.append(response.json()["id"])
+    first, second = [client.evidence_storage / doc_id for doc_id in ids]
+    first.write_bytes(second.read_bytes())
+    assert client.get(f"/api/documents/{ids[0]}", headers=headers).status_code == 409
 
 
 def test_wrong_signature_is_rejected(client):
@@ -180,3 +245,23 @@ def test_manifest_is_not_displayed_for_another_product(client):
     assert client.get(f"/api/products/{PAIR}").json()["claims"][0]["manifest"]["productId"] == PAIR
     other = "0x" + "ef" * 32
     assert client.get(f"/api/products/{other}").json()["claims"][0]["manifest"] is None
+
+
+@pytest.mark.parametrize("endpoint", ["detail", "list", "batches"])
+def test_pair_and_batch_labels_keep_separate_namespaces(client, endpoint):
+    """A valid pair ID can equal a batch ID; labels must keep their kind."""
+    from app.models import Event, RecordLabel
+    original_product = client.app.state.chain.product
+    client.app.state.chain.product = lambda pid: {**original_product(pid), "batchId": PAIR, "pendingCustodian": "0x" + "00" * 20}
+    with client.app.state.sessions() as db:
+        for kind, code in [("pair", "Pair serial"), ("batch", "Batch code")]:
+            db.add(RecordLabel(id=kind, record_id=PAIR, kind=kind, code=code, deployment="test:deployment"))
+        db.add(Event(id="registration", block=1, log_index=0, name="ProductRegistered", product_id=PAIR, payload="{}", timestamp=1, transaction="0x" + "01" * 32))
+        db.add(Event(id="batch", block=1, log_index=1, name="BatchRegistered", product_id="", payload=json.dumps({"batchId": PAIR}), timestamp=1, transaction="0x" + "02" * 32))
+        db.commit()
+    if endpoint == "batches":
+        assert client.get("/api/batches").json()[0]["code"] == "Batch code"
+    else:
+        row = client.get(f"/api/products/{PAIR}").json() if endpoint == "detail" else client.get("/api/products").json()["items"][0]
+        assert row["serial"] == "Pair serial"
+        assert row["batchCode"] == "Batch code"

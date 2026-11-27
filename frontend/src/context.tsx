@@ -27,6 +27,7 @@ type Context = {
   roles: string[];
   token: string;
   busy: boolean;
+  operationId: number;
   message: string;
   error: string;
   revision: number;
@@ -50,6 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<string[]>([]);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
+  const [operationId, setOperationId] = useState(0);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -173,6 +175,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   async function perform(work: () => Promise<void>, success?: string) {
     if (working.current) return;
     working.current = true;
+    setOperationId((id) => id + 1);
     setBusy(true);
     setError("");
     setMessage("Working…");
@@ -251,6 +254,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         roles,
         token,
         busy,
+        operationId,
         message,
         error,
         revision,

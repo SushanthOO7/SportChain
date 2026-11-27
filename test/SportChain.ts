@@ -448,3 +448,135 @@ describe("Sold products", function () {
     expect(p.currentCustodian).to.equal(retailer.address);
   });
 });
+
+// These checks exercise failures at the contract boundary, independently of UI validation.
+describe("Administration and transaction invariants", function () {
+  it("rejects a zero administrator", async function () {
+    await expect(ethers.deployContract("SportChain", [ethers.ZeroAddress]))
+      .to.be.revertedWithCustomError(await ethers.getContractFactory("SportChain"), "ZeroValue");
+  });
+
+  it("prevents public users granting or revoking roles", async function () {
+    const { sc, consumer, manufacturer } = await deployFixture();
+    const role = await sc.MANUFACTURER_ROLE();
+    for (const action of ["grantRole", "revokeRole"] as const) {
+      await expect(sc.connect(consumer)[action](role, manufacturer.address))
+        .to.be.revertedWithCustomError(sc, "AccessControlUnauthorizedAccount")
+        .withArgs(consumer.address, ethers.ZeroHash);
+    }
+    expect(await sc.hasRole(role, manufacturer.address)).to.equal(true);
+    expect(await sc.hasRole(role, consumer.address)).to.equal(false);
+  });
+
+  it("emits attributable role grants and revocations", async function () {
+    const { sc, admin, consumer } = await deployFixture();
+    const role = await sc.CERTIFIER_ROLE();
+    await expect(sc.grantRole(role, consumer.address)).to.emit(sc, "RoleGranted")
+      .withArgs(role, consumer.address, admin.address);
+    await expect(sc.revokeRole(role, consumer.address)).to.emit(sc, "RoleRevoked")
+      .withArgs(role, consumer.address, admin.address);
+    expect(await sc.hasRole(role, consumer.address)).to.equal(false);
+  });
+
+  it("rejects zero batch IDs and both model boundaries", async function () {
+    const { sc, manufacturer } = await deployFixture();
+    await expect(sc.connect(manufacturer).registerBatch(ethers.ZeroHash, 1, ethers.ZeroHash))
+      .to.be.revertedWithCustomError(sc, "ZeroValue");
+    for (const model of [0, 11]) {
+      await expect(sc.connect(manufacturer).registerBatch(ethers.id(`invalid-${model}`), model, ethers.ZeroHash))
+        .to.be.revertedWithCustomError(sc, "InvalidModel").withArgs(model);
+    }
+    await sc.connect(manufacturer).registerBatch(ethers.id("upper-valid"), 10, DOC_HASH);
+    expect((await sc.getBatch(ethers.id("upper-valid"))).batchDocHash).to.equal(DOC_HASH);
+  });
+
+  it("rejects missing batches and products with structured errors", async function () {
+    const { sc, manufacturer, certifier } = await deployFixture();
+    const missing = ethers.id("missing-record");
+    expect(await sc.productExists(missing)).to.equal(false);
+    await expect(sc.getBatch(missing)).to.be.revertedWithCustomError(sc, "BatchNotFound").withArgs(missing);
+    await expect(sc.connect(manufacturer).registerProduct(missing, missing))
+      .to.be.revertedWithCustomError(sc, "BatchNotFound").withArgs(missing);
+    for (const call of [sc.getProduct(missing), sc.connect(manufacturer).initiateTransfer(missing, manufacturer.address),
+      sc.connect(manufacturer).cancelTransfer(missing), sc.confirmReceipt(missing),
+      sc.connect(manufacturer).anchorDocument(missing, DOC_HASH, 0),
+      sc.connect(certifier).recordClaimVerification(missing, DOC_HASH, true)]) {
+      await expect(call).to.be.revertedWithCustomError(sc, "ProductNotFound").withArgs(missing);
+    }
+  });
+
+  it("retains sender custody while in transit and rejects overlapping transfers", async function () {
+    const { sc, manufacturer, distributor, consumer } = await reachStage("ManufacturerInTransit");
+    const before = await sc.getProduct(PAIR_ID);
+    expect(before.currentCustodian).to.equal(manufacturer.address);
+    expect(before.pendingCustodian).to.equal(distributor.address);
+    await expect(sc.connect(manufacturer).initiateTransfer(PAIR_ID, distributor.address))
+      .to.be.revertedWithCustomError(sc, "InvalidStatus");
+    await expect(sc.connect(consumer).cancelTransfer(PAIR_ID))
+      .to.be.revertedWithCustomError(sc, "NotCustodian");
+    expect(await sc.getProduct(PAIR_ID)).to.deep.equal(before);
+  });
+
+  it("rejects a zero recipient without changing custody", async function () {
+    const { sc, manufacturer } = await deployFixture();
+    const before = await sc.getProduct(PAIR_ID);
+    await expect(sc.connect(manufacturer).initiateTransfer(PAIR_ID, ethers.ZeroAddress))
+      .to.be.revertedWithCustomError(sc, "ZeroValue");
+    expect(await sc.getProduct(PAIR_ID)).to.deep.equal(before);
+  });
+
+  it("restores distributor state after cancellation and permits a later receipt", async function () {
+    const { sc, distributor, retailer } = await reachStage("DistributorInTransit");
+    await sc.connect(distributor).cancelTransfer(PAIR_ID);
+    const cancelled = await sc.getProduct(PAIR_ID);
+    expect(cancelled.status).to.equal(Status.AtDistributor);
+    expect(cancelled.pendingCustodian).to.equal(ethers.ZeroAddress);
+    await sc.connect(distributor).initiateTransfer(PAIR_ID, retailer.address);
+    await sc.connect(retailer).confirmReceipt(PAIR_ID);
+    expect((await sc.getProduct(PAIR_ID)).currentCustodian).to.equal(retailer.address);
+  });
+
+  it("rejects a sale when the retailer role has been revoked", async function () {
+    const { sc, retailer } = await reachStage("AtRetailer");
+    await sc.revokeRole(await sc.RETAILER_ROLE(), retailer.address);
+    await expect(sc.connect(retailer).markSold(PAIR_ID))
+      .to.be.revertedWithCustomError(sc, "AccessControlUnauthorizedAccount");
+    expect((await sc.getProduct(PAIR_ID)).status).to.equal(Status.AtRetailer);
+  });
+
+  it("rejects unauthorized and zero-hash claims without appending records", async function () {
+    const { sc, manufacturer, certifier } = await deployFixture();
+    await expect(sc.connect(manufacturer).recordClaimVerification(PAIR_ID, DOC_HASH, true))
+      .to.be.revertedWithCustomError(sc, "AccessControlUnauthorizedAccount");
+    await expect(sc.connect(certifier).recordClaimVerification(PAIR_ID, ethers.ZeroHash, false))
+      .to.be.revertedWithCustomError(sc, "ZeroValue");
+    await sc.revokeRole(await sc.CERTIFIER_ROLE(), certifier.address);
+    await expect(sc.connect(certifier).recordClaimVerification(PAIR_ID, DOC_HASH, true))
+      .to.be.revertedWithCustomError(sc, "AccessControlUnauthorizedAccount");
+    expect(await sc.getClaimVerifications(PAIR_ID)).to.have.length(0);
+  });
+
+  it("preserves conflicting attestations with their signer and order", async function () {
+    const { sc, certifier } = await deployFixture();
+    await sc.connect(certifier).recordClaimVerification(PAIR_ID, DOC_HASH, false);
+    await sc.connect(certifier).recordClaimVerification(PAIR_ID, DOC_HASH, true);
+    const records = await sc.getClaimVerifications(PAIR_ID);
+    expect(records.map(r => r.passed)).to.deep.equal([false, true]);
+    expect(records.every(r => r.certifier === certifier.address && r.claimHash === DOC_HASH)).to.equal(true);
+    expect(records[1].verifiedAt).to.be.greaterThanOrEqual(records[0].verifiedAt);
+  });
+
+  it("records document authorship and keeps a hash scoped to its product", async function () {
+    const { sc, manufacturer } = await deployFixture();
+    const second = ethers.id("second-pair");
+    await sc.connect(manufacturer).registerProduct(second, BATCH_ID);
+    await expect(sc.connect(manufacturer).anchorDocument(PAIR_ID, DOC_HASH, DocType.ShippingRecord))
+      .to.emit(sc, "DocumentAnchored").withArgs(PAIR_ID, DOC_HASH, DocType.ShippingRecord, manufacturer.address);
+    expect(await sc.verifyDocument(second, DOC_HASH)).to.equal(false);
+    await sc.connect(manufacturer).anchorDocument(second, DOC_HASH, DocType.ShippingRecord);
+    const [record] = await sc.getDocuments(PAIR_ID);
+    expect(record.submittedBy).to.equal(manufacturer.address);
+    expect(record.docType).to.equal(DocType.ShippingRecord);
+    expect(record.submittedAt).to.be.greaterThan(0);
+  });
+});

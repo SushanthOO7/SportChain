@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { HDNodeWallet, getBytes, id, Contract, JsonRpcProvider } from "ethers";
 import AxeBuilder from "@axe-core/playwright";
+const rpcUrl = process.env.SPORTCHAIN_TEST_RPC_URL || "http://127.0.0.1:8545";
 const rpc = async (method: string, params: unknown[] = []) => {
-  const r = await fetch("http://127.0.0.1:8545", {
+  const r = await fetch(rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -61,15 +62,19 @@ test("reference overview starts empty with transparent footwear imagery", async 
 test("wallet journey creates only user-entered records in an isolated QA database", async ({
   page,
 }) => {
+  test.setTimeout(180000);
   test.skip(
     !process.env.SPORTCHAIN_TEST_API_URL,
     "Wallet test requires an isolated API database; never populate the application with test records.",
   );
+  page.setDefaultTimeout(15000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const snapshot = await rpc("evm_snapshot");
   let index = 1;
   let rejected = false;
   let wrongNetwork = false;
   let networkSwitches = 0;
+  const walletRequests: string[] = [];
   const wallet = () =>
     HDNodeWallet.fromPhrase(
       "test test test test test test test test test test test junk",
@@ -79,6 +84,7 @@ test("wallet journey creates only user-entered records in an isolated QA databas
   await page.exposeFunction(
     "__walletRequest",
     async ({ method, params = [] }: { method: string; params?: unknown[] }) => {
+      walletRequests.push(method);
       if (["eth_requestAccounts", "eth_accounts"].includes(method))
         return [wallet().address];
       if (method === "eth_chainId" && wrongNetwork) return "0x1";
@@ -128,19 +134,41 @@ test("wallet journey creates only user-entered records in an isolated QA databas
   async function connect(accountIndex: number, path: string) {
     index = accountIndex;
     await page.goto(path);
-    await page.getByRole("button", { name: /Connect wallet|0x/ }).click();
-    await expect(page.getByRole("button", { name: /0x/ })).toBeVisible();
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /Connect wallet|Wallet connected:/ })
+      .click();
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("button", { name: /^Wallet connected:/ }),
+    ).toBeVisible();
   }
   async function confirmed() {
+    // Exiting notifications can retain the previous success text briefly. Wait
+    // for this operation's busy state to finish before accepting its outcome.
+    await expect(page.locator(".wallet-button")).toBeEnabled({
+      timeout: 20000,
+    });
     await expect(
-      page.getByRole("status").filter({ hasText: "Transaction confirmed" }),
+      page
+        .locator('[data-sonner-toast]:not([data-removed="true"])')
+        .getByText(
+          "Transaction confirmed. The recorded history has been updated.",
+          { exact: true },
+        ),
     ).toBeVisible({ timeout: 20000 });
   }
   try {
     await connect(1, "/manufacturer");
+    // Model creation must also work when batches already exist on the chain.
     await page
-      .getByRole("button", { name: "Create catalog model", exact: true })
+      .getByRole("button", { name: "Register Batch", exact: true })
       .first()
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Create a catalog model", exact: true })
       .click();
     await page
       .getByLabel("Model name", { exact: true })
@@ -187,7 +215,15 @@ test("wallet journey creates only user-entered records in an isolated QA databas
     await expect(
       page.getByRole("link", { name: serial, exact: true }),
     ).toBeVisible();
+    walletRequests.length = 0;
     await page.goto(`/lookup/${pid}`);
+    await expect(
+      page.getByRole("img", { name: "QR link to this pair’s public record" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Download QR" }),
+    ).toHaveAttribute("href", /^data:image\/png;base64,/);
+    expect(walletRequests).toEqual([]);
     await page.getByRole("button", { name: "Connect wallet" }).click();
     await page.getByLabel("Document (maximum 10 MiB)").setInputFiles({
       name: "proof.txt",
@@ -241,7 +277,7 @@ test("wallet journey creates only user-entered records in an isolated QA databas
       .last()
       .click();
     await confirmed();
-    const provider = new JsonRpcProvider("http://127.0.0.1:8545");
+    const provider = new JsonRpcProvider(rpcUrl);
     const contract = new Contract(
       config.address,
       config.abi,
@@ -281,7 +317,7 @@ test("wallet journey creates only user-entered records in an isolated QA databas
       .click();
     await confirmed();
     await page
-      .getByLabel("Select Retailer", { exact: true })
+      .getByLabel("Retailer wallet address", { exact: true })
       .fill(config.accounts.retailer);
     await page
       .getByRole("button", { name: "Initiate Transfer", exact: true })
@@ -301,11 +337,13 @@ test("wallet journey creates only user-entered records in an isolated QA databas
     await page.screenshot({
       path: "/tmp/reference-retailer-connected-mobile.png",
       fullPage: true,
+      animations: "disabled",
     });
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.screenshot({
       path: "/tmp/reference-retailer-connected.png",
       fullPage: true,
+      animations: "disabled",
     });
     await page
       .getByLabel("I have reviewed these details", { exact: false })
@@ -317,7 +355,12 @@ test("wallet journey creates only user-entered records in an isolated QA databas
         exact: false,
       })
       .click();
-    await expect(page.getByRole("alert")).toContainText("Signature declined");
+    await expect(
+      page.getByText(
+        "Signature declined. Your data is preserved; try again when ready.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(
       page.getByLabel("I have reviewed these details", { exact: false }),
     ).toBeChecked();
@@ -327,6 +370,14 @@ test("wallet journey creates only user-entered records in an isolated QA databas
         exact: false,
       })
       .click();
+    await expect
+      .poll(async () => {
+        const response = await fetch(
+          `${process.env.SPORTCHAIN_TEST_API_URL}/api/products/${pid}`,
+        );
+        return (await response.json()).status;
+      })
+      .toBe(5);
     await confirmed();
     await connect(4, "/certifier");
     await page.getByLabel("Pair ID or serial", { exact: true }).fill(serial);
@@ -379,9 +430,11 @@ test("wallet journey creates only user-entered records in an isolated QA databas
         .last(),
     ).toBeVisible();
     await page
-      .getByLabel("Select Organization / Wallet")
+      .getByLabel("Organization wallet", { exact: true })
       .fill(config.accounts.retailer);
-    await page.getByLabel("Assign Role").selectOption("RETAILER_ROLE");
+    await page
+      .getByLabel("Role to grant", { exact: true })
+      .selectOption("RETAILER_ROLE");
     await page.getByRole("button", { name: "Grant Role", exact: true }).click();
     await page.getByRole("button", { name: "Confirm and sign" }).click();
     await confirmed();

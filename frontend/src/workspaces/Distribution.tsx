@@ -227,22 +227,26 @@ export function Distribution({ retailer = false }: { retailer?: boolean }) {
             className={`incoming-item ${selected?.productId === p.productId ? "selected" : ""}`}
             key={p.productId}
           >
-            <Button className="transfer-identity" onClick={() => choose(p)}>
+            <button
+              type="button"
+              className="transfer-identity"
+              onClick={() => choose(p)}
+            >
               <ShoeImage />
               <span>
                 <strong>{label(p)}</strong>
                 <small>Batch: {p.batchCode || short(p.batchId)}</small>
+                <span className="transfer-sender">
+                  <Package size={15} />
+                  <span>
+                    From:{" "}
+                    {organization(p.currentCustodian)?.name ||
+                      short(p.currentCustodian)}
+                  </span>
+                </span>
               </span>
               <Status status={2} />
-            </Button>
-            <div className="transfer-sender">
-              <Package size={15} />
-              <span>
-                From:{" "}
-                {organization(p.currentCustodian)?.name ||
-                  short(p.currentCustodian)}
-              </span>
-            </div>
+            </button>
             <div className="receipt-actions">
               <small>
                 Sent {new Date(p.updatedAt * 1000).toLocaleString()}
@@ -348,7 +352,7 @@ export function Distribution({ retailer = false }: { retailer?: boolean }) {
                 </h3>
                 <Link
                   to={`/lookup/${selected.productId}`}
-                  className="button button-compact"
+                  className="text-link"
                 >
                   View Full History <ArrowRight size={14} />
                 </Link>
@@ -454,7 +458,7 @@ export function Distribution({ retailer = false }: { retailer?: boolean }) {
             <img
               className="shoe-image manufacturer-batch-shoe"
               src="/images/manufacturer-batch-shoe.avif"
-              alt="White Nike S.T. Dynamite shoe with black swoosh and outsole"
+              alt="AI-generated illustrative footwear; not an authenticated product"
             />
           </div>
           <EmptyState title="Select a pair">
@@ -505,7 +509,7 @@ export function Distribution({ retailer = false }: { retailer?: boolean }) {
             <img
               className="shoe-image manufacturer-batch-shoe"
               src="/images/manufacturer-batch-shoe.avif"
-              alt="White Nike S.T. Dynamite shoe with black swoosh and outsole"
+              alt="AI-generated illustrative footwear; not an authenticated product"
             />
             <div>
               <strong>{selected ? label(selected) : "No pair selected"}</strong>

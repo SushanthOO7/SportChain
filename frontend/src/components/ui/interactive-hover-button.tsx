@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export function InteractiveHoverButton({
   children,
   className,
+  onClick,
   ...props
 }: React.ComponentProps<"button">) {
   const animate = className
@@ -13,7 +14,7 @@ export function InteractiveHoverButton({
     .some((name) => name === "button" || name === "wallet-button");
   if (!animate)
     return (
-      <button className={cn("interactive-hover-button", className)} {...props}>
+      <button className={className} {...props} onClick={onClick}>
         {children}
       </button>
     );
@@ -21,6 +22,7 @@ export function InteractiveHoverButton({
     <button
       className={cn("interactive-hover-button group", className)}
       {...props}
+      onClick={onClick}
     >
       <span className="hover-button-rest">
         <span className="hover-button-dot" aria-hidden="true" />

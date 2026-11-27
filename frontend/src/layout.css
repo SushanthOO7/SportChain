@@ -5050,3 +5050,358 @@ button[data-slot="button"].interactive-hover-button.button-compact {
     bottom: -14%;
   }
 }
+
+/* Content-led dashboard layout, independent of OS font metrics and scaling. */
+.overview-hero > .organization-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  align-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+.organization-rail > a,
+.organization-rail > a:last-child {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 64px;
+  padding: 12px 14px;
+  gap: 12px;
+}
+.organization-rail > a > span {
+  flex: 0 0 36px;
+}
+.organization-rail > a > div {
+  flex: 1;
+  min-width: 0;
+}
+.organization-rail strong,
+.organization-rail small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.organization-rail > a > svg {
+  flex-shrink: 0;
+}
+.overview-grid > .activity-panel > .panel-content {
+  padding: 0 24px 20px;
+}
+.overview-grid > .activity-panel .activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+.overview-grid > .activity-panel .activity-list li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.overview-grid > .activity-panel .activity-list li:first-child {
+  border-top: 0;
+}
+.overview-grid > .activity-panel .activity-list strong {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.overview-grid > .activity-panel .activity-list small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.overview-grid > .activity-panel .activity-list time {
+  font-size: 11px;
+  padding-top: 3px;
+}
+.metrics article {
+  min-width: 0;
+}
+.metrics article > div {
+  min-width: 0;
+}
+.metrics article > div > span {
+  display: block;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.selected-passport.has-selection .selected-product {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.85fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  padding: 0 0 20px;
+}
+.selected-passport .selected-product-image {
+  width: 100%;
+  padding: 12px;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+}
+.selected-product-image .shoe-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.selected-passport .selected-product h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.selected-passport .selected-product .pair-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+.selected-passport .pair-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.selected-passport .detail-tabs {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+}
+.selected-passport .detail-tabs > button[data-slot="button"] {
+  background: transparent;
+  color: #b8b8b8;
+  border: 0;
+  border-radius: 0;
+  min-height: 44px;
+  height: auto;
+  padding: 12px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+  text-align: left;
+}
+.selected-passport
+  .detail-tabs
+  > button[data-slot="button"][aria-selected="true"] {
+  color: #fff;
+}
+.selected-passport .detail-tabs > button[data-slot="button"]:hover {
+  color: #fff;
+  background: #ffffff0d;
+}
+.selected-passport .detail-tab-content {
+  padding: 20px 0 0;
+}
+.selected-passport .detail-tab-content > .empty-state {
+  min-height: 170px;
+  padding: 24px 12px;
+  gap: 12px;
+}
+.workspace .outgoing-item {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.workspace .outgoing-item > div {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.workspace .outgoing-item strong {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.workspace .outgoing-item small {
+  display: block;
+  margin: 6px 0;
+}
+.workspace .outgoing-item > .button {
+  margin-left: auto;
+}
+@media (max-width: 900px) {
+  .overview-hero > .organization-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    padding: 12px 0;
+  }
+}
+@media (max-width: 700px) {
+  .selected-passport.has-selection .selected-product {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .selected-passport .selected-product-image {
+    max-width: 300px;
+    margin: 0 auto;
+  }
+  .organization-rail > a > svg {
+    display: none;
+  }
+}
+
+/* The source photo is portrait; crop the centered product into card media. */
+.workspace img.batch-product-image {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f8f8f8;
+}
+.workspace .selected-product-image img.batch-product-image {
+  height: 100%;
+}
+
+/* Tab navigation is text with a selected underline, never an action pill. */
+.detail-tabs > button[data-slot="button"],
+.detail-tabs > button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: #b8b8b8;
+  min-height: 44px;
+  height: auto;
+  padding: 12px 0;
+  line-height: 1.5;
+}
+.detail-tabs > button[aria-selected="true"] {
+  color: #fff;
+}
+.detail-tabs > button:hover,
+.selected-passport .detail-tabs > button[data-slot="button"]:hover {
+  background: transparent;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.detail-tabs > button:focus-visible {
+  outline: 2px solid #c8c8c8;
+  outline-offset: 3px;
+}
+a.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Batch selection reads as a table link, with no action-button surface. */
+button.table-record {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  padding: 0;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+}
+button.table-record:hover {
+  background: transparent;
+}
+button.table-record:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+button.table-record:focus-visible {
+  outline: 2px solid #c8c8c8;
+  outline-offset: 4px;
+}
+
+/* Incoming transfer identity and receipt footer use independent content rows. */
+.workspace .incoming-item {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+}
+.workspace .incoming-item .transfer-identity {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  height: auto;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  white-space: normal;
+}
+.workspace .incoming-item .transfer-identity > .shoe-image {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+.workspace .incoming-item .transfer-identity strong {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.workspace .incoming-item .transfer-identity small {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.workspace .incoming-item .transfer-sender {
+  margin: 8px 0 0;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.workspace .incoming-item .transfer-sender svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.workspace .incoming-item .transfer-sender > span {
+  overflow-wrap: anywhere;
+}
+.workspace .incoming-item .transfer-identity > .status {
+  align-self: start;
+  margin: 0;
+}
+.workspace .incoming-item .receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.workspace .incoming-item .receipt-actions > small {
+  flex: 1 1 140px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b8b8b8;
+}
+.workspace .incoming-item .receipt-actions > .button {
+  margin-left: auto;
+  min-height: 40px;
+}
+.workspace .incoming-item .transfer-identity:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.workspace .incoming-item .transfer-identity:focus-visible {
+  outline: 2px solid #c8c8c8;
+  outline-offset: 4px;
+}
+@media (max-width: 1200px) {
+  .workspace .incoming-item .transfer-identity {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+  .workspace .incoming-item .transfer-identity > .shoe-image {
+    width: 64px;
+    height: 64px;
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  .workspace .incoming-item .transfer-identity > .status {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

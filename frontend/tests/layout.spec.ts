@@ -53,17 +53,23 @@ test("cards retain four rounded corners and align metric rows", async ({
   }
 });
 
-test("empty overview fits a standard desktop viewport", async ({ page }) => {
+test("overview fits desktop width and its footer remains reachable", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("main h1")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(
-    await page.evaluate(() => document.documentElement.scrollHeight),
-  ).toBeLessThanOrEqual(900);
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(1440);
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("contentinfo")).toBeVisible();
 });
 
-test("role pages fit desktop and laptop browser frames", async ({ page }) => {
+test("role pages fit desktop widths and keep growing content reachable", async ({
+  page,
+}) => {
   for (const [width, height] of [
     [1440, 900],
     [1366, 768],
@@ -88,9 +94,10 @@ test("role pages fit desktop and laptop browser frames", async ({ page }) => {
       expect(size.width, `${route} at ${width}×${height}`).toBeLessThanOrEqual(
         width,
       );
-      expect(size.height, `${route} at ${width}×${height}`).toBeLessThanOrEqual(
-        height,
-      );
+      // Inventory and accessible forms may extend vertically; do not require
+      // user-entered content to fit into a fixed-height desktop frame.
+      await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+      await expect(page.getByRole("contentinfo")).toBeVisible();
     }
   }
 });

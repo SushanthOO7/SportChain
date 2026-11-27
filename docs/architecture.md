@@ -1,4 +1,4 @@
-﻿# Architecture
+# Architecture
 
 ## Components
 
@@ -60,7 +60,7 @@ for lost signing keys.
 | Custody history | Contract events, indexed in the database |
 | Catalog descriptions | Database |
 | Illustrative footwear artwork | Frontend transparent WebP assets |
-| Uploaded documents | Private file storage |
+| Uploaded documents | Private AES-256-GCM encrypted file storage |
 | Upload metadata and exact claim manifests | Database |
 | Login challenges and hashed session tokens | Database |
 
@@ -87,6 +87,18 @@ conflicting attestations do not collapse into a single authenticity verdict.
 Only the original uploader can download the private file. Public pages expose
 on-chain hashes and metadata, not the file contents. Declined transactions leave
 uploads retryable. The uploader can clean up unanchored files older than 24 hours.
+
+New persisted evidence uses AES-256-GCM with a fresh 96-bit nonce and 128-bit
+authentication tag. The document identifier is authenticated as associated data.
+The separate 32-byte key is generated with OS randomness and atomically created
+with owner-only permissions. `STORAGE_KEY_FILE` overrides its local default.
+Downloads authenticate ciphertext and compare the plaintext SHA-256 fingerprint
+with the database record before returning bytes. Corrupt or substituted files
+return 409; a missing encryption key returns 503 and is not silently replaced
+when encrypted evidence already exists. Existing plaintext files remain readable
+after hash verification; `backend/encrypt_evidence.py --apply` explicitly migrates
+verified legacy files. Backups must preserve the key. This encrypts evidence,
+not public PostgreSQL/SQLite metadata or temporary multipart parser files.
 
 Files are limited to 10 MiB. Middleware bounds the complete request before
 multipart parsing, including chunked bodies. The local implementation buffers up
@@ -142,7 +154,27 @@ submit false statements. A matching hash establishes file integrity, not physica
 authenticity or truthfulness.
 
 PostgreSQL is supported; SQLite is the default native development database. Schema
-version 1 creates initial tables. Future schema changes require migrations.
+version 2 creates the current tables. Future schema changes require migrations.
+
+## Interface behavior
+
+`frontend/src/context.tsx` owns wallet operations and duplicate-submit protection;
+`frontend/src/App.tsx` owns shared operation notifications. Each operation gets a
+new notification identity, while its loading and success states share that identity.
+This prevents an exiting notification from hiding an immediate wallet retry.
+The blockchain state and passport remain the durable record of a completed sale.
+The existing native HTML selects deliberately use OS-owned popup geometry and
+keyboard behavior. Shared buttons forward native handlers and submit semantics.
+
+## Proposal evaluation workload
+
+`backend/benchmark.py` creates five to ten original simulated model descriptions,
+batch origin documents and shipping evidence with fictional location fields.
+These supporting records are hashed rather than presented as EPCIS-compliant data.
+It measures gas and API lookup latency in a disposable local workload. The
+ordinary application stays empty until users create records. No public-network
+deployment, payments, NFTs, resale, live IoT, or independent physical-product
+authentication is implemented or claimed.
 
 ## User-entered metadata
 
