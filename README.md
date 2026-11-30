@@ -172,10 +172,10 @@ from successful receipts and API latency including actual local RPC/database
 work. It does not measure MetaMask signing or browser rendering. See the
 [measurement methodology](docs/measurements/README.md).
 
-GitHub Actions runs contract tests, root TypeScript checks, the frontend build,
-format checks, live backend integration using disposable SQLite and PostgreSQL
-databases, and the production browser suite with the wallet journey enabled.
-See [the workflow](.github/workflows/verify.yml) and [testing guide](docs/testing.md). See the repository’s Actions tab for run results.
+Testing evidence comes from local runs of the contract, backend, and browser
+suites, plus TypeScript, build, and format checks. See the
+[testing guide](docs/testing.md) for recorded results, commands, and limitations.
+No GitHub Actions workflow is currently included, and no hosted CI run is claimed.
 
 ## Troubleshooting
 
@@ -196,26 +196,6 @@ See [the workflow](.github/workflows/verify.yml) and [testing guide](docs/testin
 - `frontend/`: application source, active artwork, licensed fonts, and browser tests.
 - `scripts/`: local deployment and Windows setup/start helpers.
 - `docs/`: architecture, evidence-manifest encoding and testing guide.
-- `.github/workflows/verify.yml`: automated contract, build and backend integration checks.
 - `compose.yaml`, `compose.server.yaml`, and Dockerfiles: optional container setup.
 
 Install dependencies and generate build artifacts after cloning; they are excluded from Git along with credentials, local deployments, uploads, databases, test reports, and internal planning files. Keep both npm lockfiles and `backend/requirements.lock` for reproducible installs. Back up local data separately before resetting or deleting it.
-<<<<<<< HEAD
-
-## Artwork and fonts
-
-Footwear illustrations were **AI-generated with ChatGPT (OpenAI)**, as confirmed
-by the project owner. They do not certify products or imply brand affiliation.
-See [artwork and data attribution](docs/artwork.md). The frontend hosts Manrope,
-Space Grotesk, Fraunces, and Anton locally; their SIL Open Font License files are
-included in `frontend/public/fonts/` and must accompany redistribution.
-
-## Course code submission
-
-Submit [Group24_2026FallB_CSE 540_SportChain Code.txt](<Group24_2026FallB_CSE 540_SportChain Code.txt>)
-to the course's Code submission space. It contains the public repository link.
-Commit and push the finalized source, tests, documentation and lockfiles first,
-then verify the link in a signed-out browser. The technical report and recorded
-presentation are separate deliverables; this file submits only the code link.
-=======
->>>>>>> 1cef8e18829f09ed169dd6f97dfbbbc41f77e619

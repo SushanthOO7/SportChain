@@ -111,7 +111,11 @@ export function Manufacturer() {
     }
     if (
       !validation.validate({
-        "batch-code": batchCode.trim() ? "" : "Enter a batch code.",
+        "batch-code": !batchCode.trim()
+          ? "Enter a batch code."
+          : Array.from(batchCode).length > 200
+            ? "Use 200 characters or fewer."
+            : "",
         model: model ? "" : "Choose a catalog model.",
       })
     )
@@ -141,8 +145,16 @@ export function Manufacturer() {
     }
     if (
       !validation.validate({
-        "pair-batch": batchCode.trim() ? "" : "Enter the batch code or ID.",
-        "pair-serial": serial.trim() ? "" : "Enter a unique pair serial.",
+        "pair-batch": !batchCode.trim()
+          ? "Enter the batch code or ID."
+          : Array.from(batchCode).length > 200
+            ? "Use 200 characters or fewer."
+            : "",
+        "pair-serial": !serial.trim()
+          ? "Enter a unique pair serial."
+          : Array.from(serial).length > 200
+            ? "Use 200 characters or fewer."
+            : "",
       })
     )
       return;
